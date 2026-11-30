@@ -62,14 +62,14 @@ const M = {
   grass: mat(C.grass),
   dirt: mat(C.dirt, { transparent: true }),
   slab: mat(0x7a5a3a),
-  wallOut: mat(0xf2c230, { map: PLANKS }),
+  wallOut: mat(0x3da35a, { map: PLANKS }),
   doorWood: mat(0x5c3b22),
   wallIn: mat(C.wallIn),
   gold: mat(C.gold, { roughness: 0.45, metalness: 0.25 }),
   goldLight: mat(C.goldLight),
   roof: mat(0xb3bbc0, { map: ZINC, roughness: 0.4, metalness: 0.5, transparent: true }),
   roofTrim: mat(0xffffff, { transparent: true }),
-  gable: mat(0xf2c230, { map: PLANKS, transparent: true }),
+  gable: mat(0x3da35a, { map: PLANKS, transparent: true }),
   glass: mat(C.glass, { roughness: 0.15, transparent: true, opacity: 0.75 }),
   wood: mat(C.wood),
   woodDark: mat(C.woodDark),
@@ -87,6 +87,12 @@ const M = {
   floorLegal: mat(0xd9dde0),
   floorGarage: mat(0xc9c4bb),
   rug: mat(C.goldLight),
+  helmet: mat(0xffc61a, { roughness: 0.4 }),
+  reflect: mat(0xe9f25a, { emissive: 0x3a3a00 }),
+  grey: mat(0xdedad2),
+  plate: mat(0xffffff, { roughness: 0.5 }),
+  steel: mat(0xb5b8bb, { metalness: 0.6, roughness: 0.35 }),
+  rubble: mat(0x8d8578),
 };
 
 function box(w, h, d, m, x = 0, y = 0, z = 0) {
@@ -134,9 +140,9 @@ function buildWall({ from, to, h = WALL_H, t = 0.2, openings = [] }, m) {
   return g;
 }
 
-function person({ cloth, skin, sitting = false, look = 'afro', wrap = WRAP[0] }) {
+function person({ cloth, skin, sitting = false, look = 'afro', wrap = WRAP[0], arm = null, vest = false }) {
   const g = new THREE.Group();
-  const clothM = mat(cloth);
+  const clothM = mat(vest ? 0xff7a1a : cloth);
   const skinM = mat(skin);
   const lift = sitting ? 0.42 : 0.5;
   // piernas
@@ -175,12 +181,52 @@ function person({ cloth, skin, sitting = false, look = 'afro', wrap = WRAP[0] })
     h.scale.set(1, 0.75, 1);
     g.add(h);
     [-0.13, 0.13].forEach((x) => g.add(box(0.07, 0.42, 0.07, M.hair, x, top - 0.12, -0.12)));
+  } else if (look === 'casco') {
+    // obrero: casco amarillo con ala
+    const hat = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.helmet);
+    hat.position.set(0, top + 0.06, 0);
+    g.add(hat);
+    g.add(cyl(0.29, 0.29, 0.03, M.helmet, 0, top + 0.06, 0.03, 12));
+  } else if (look === 'canas') {
+    // persona mayor: cabello blanco corto
+    const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), M.grey);
+    h.position.set(0, top + 0.08, -0.04);
+    h.scale.set(1.02, 0.7, 1);
+    g.add(h);
   } else {
     // afro
     const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), M.hair);
     h.position.set(0, top + 0.12, -0.06);
     h.scale.set(1.05, 0.9, 1);
     g.add(h);
+  }
+  if (arm) {
+    // dos brazos con pivote en el hombro. El derecho se anima: 'eat' lleva cuchara a la boca, 'hammer' martilla, 'carry' sostiene un ladrillo
+    const makeArm = (x) => {
+      const pv = new THREE.Group();
+      pv.position.set(x, lift + 0.62, 0.03);
+      pv.add(box(0.1, 0.4, 0.1, clothM, 0, -0.2, 0));
+      const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.065, 0), skinM);
+      h.position.y = -0.42;
+      pv.add(h);
+      return pv;
+    };
+    const left = makeArm(-0.25);
+    left.rotation.x = arm === 'eat' ? -1.15 : arm === 'carry' ? -1.4 : -0.35;
+    g.add(left);
+    const pivot = makeArm(0.25);
+    if (arm === 'eat') pivot.add(box(0.03, 0.03, 0.16, M.white, 0, -0.45, 0.06));
+    if (arm === 'hammer') {
+      pivot.add(box(0.04, 0.04, 0.34, M.woodDark, 0, -0.44, 0.12));
+      pivot.add(box(0.12, 0.07, 0.07, M.dark, 0, -0.44, 0.28));
+    }
+    if (arm === 'carry') {
+      pivot.rotation.x = -1.4;
+      g.add(box(0.36, 0.14, 0.2, mat(0xb5532e), 0, lift + 0.66, 0.38));
+    }
+    g.add(pivot);
+    g.userData.arm = pivot;
+    g.userData.armMode = arm;
   }
   g.userData.bob = Math.random() * Math.PI * 2;
   g.userData.isPerson = true;
@@ -251,7 +297,7 @@ const PAL = {
   banana: mat(0x5aa83f),
   trunk: mat(0x8a6a48),
   jungle: [mat(0x2f6b2c), mat(0x3a7d33), mat(0x255c27), mat(0x4a8c3a)],
-  water: new THREE.MeshStandardMaterial({ color: 0x6f8a5a, roughness: 0.25, metalness: 0.1, flatShading: true }),
+  water: new THREE.MeshStandardMaterial({ color: 0x1f7fd1, roughness: 0.25, metalness: 0.1, flatShading: true }),
   bank: mat(0x9b7b52),
   zinc: mat(0x9aa3a8, { roughness: 0.4, metalness: 0.55 }),
   zincRust: mat(0x8f6a4e, { roughness: 0.6, metalness: 0.3 }),
@@ -404,6 +450,9 @@ export function buildHouse({ signText }) {
     furniture: new THREE.Group(),
     garageDoor: new THREE.Group(),
     bricks: new THREE.Group(),
+    tiles: new THREE.Group(),
+    debris: new THREE.Group(),
+    obra: new THREE.Group(),
     highlight: null,
   };
   Object.values(g).forEach((x) => x && root.add(x));
@@ -417,14 +466,6 @@ export function buildHouse({ signText }) {
   g.env.add(box(60, 0.04, 7, M.street, 2, 0.02, 16));
   for (let i = -26; i < 30; i += 3) g.env.add(box(1.6, 0.05, 0.18, M.goldLight, i, 0.04, 16));
   g.env.add(box(1.8, 0.08, 4.2, M.sidewalk, 1.5, 0.04, 6.4)); // caminito a la puerta
-  // Anillo dorado alrededor de la casa
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(11, 0.09, 6, 96),
-    new THREE.MeshStandardMaterial({ color: C.gold, emissive: 0x6b4a00, roughness: 0.4, metalness: 0.4 })
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(2, 0.06, 0);
-  g.env.add(ring);
   // Palmas, plataneras y ceibas alrededor del centro
   [[-12, -6, 1.1, 0.3], [15, -5, 1.2, -0.25], [-4, -10, 1.0, 0.2], [20, 4, 1.0, 0.35], [-15, 6, 0.9, -0.3]].forEach(([x, z, s, l]) => g.env.add(palm(x, z, s, l)));
   [[-13, 1.5, 1.1], [16, 2.5, 1], [9, -9.5, 1.2], [-8.5, -8, 0.9]].forEach(([x, z, s]) => g.env.add(banana(x, z, s)));
@@ -436,7 +477,7 @@ export function buildHouse({ signText }) {
   g.env.add(river);
   g.env.add(box(110, 0.12, 0.9, PAL.bank, 2, 0.04, -14.8));
   g.env.add(box(110, 0.12, 0.9, PAL.bank, 2, 0.04, -24.2));
-  const current = mat(0x9db08a);
+  const current = mat(0x8fd0ff);
   for (let i = 0; i < 6; i++) {
     const c = box(2 + (i % 3), 0.02, 0.07, current, -25 + i * 9, 0.07, -17.5 - (i % 4) * 1.1);
     c.userData.noShadow = true;
@@ -501,11 +542,33 @@ export function buildHouse({ signText }) {
 
   // ---------- Losa y pisos ----------
   g.slab.add(box(16.6, SLAB, 8.6, M.slab, 2, SLAB / 2, 0));
-  const floor = (w, d, m, x, z) => box(w, 0.02, d, m, x, SLAB + 0.01, z);
-  g.slab.add(floor(12, 4, M.tile, 0, 2));
-  g.slab.add(floor(6, 4, M.floorWarm, -3, -2));
-  g.slab.add(floor(6, 4, M.floorLegal, 3, -2));
-  g.slab.add(floor(4, 8, M.floorGarage, 8, 0));
+  // Piso nuevo por baldosas: en el recorrido aparecen una a una
+  const tileGeo = new THREE.BoxGeometry(0.96, 0.03, 0.96);
+  for (let x = -6; x < 10; x++)
+    for (let z = -4; z < 4; z++) {
+      const m = x >= 6 ? M.floorGarage : z >= 0 ? M.tile : x < 0 ? M.floorWarm : M.floorLegal;
+      const t = new THREE.Mesh(tileGeo, m);
+      t.position.set(x + 0.5, SLAB + 0.015, z + 0.5);
+      g.tiles.add(t);
+    }
+
+  // ---------- Escombros (estado dañado del comedor) ----------
+  [[-1.5, 2.6, 0.5], [5.2, 1, -0.8], [8.6, 2.2, 1.2], [-5, -2.8, 2]].forEach(([x, z, r]) => {
+    const plank = box(2.2, 0.08, 0.25, M.woodDark, x, SLAB + 0.2, z);
+    plank.rotation.set(0.15, r, 0.2);
+    g.debris.add(plank);
+  });
+  [[12.5, 3.5, 0.3], [-8.5, -3, -0.4]].forEach(([x, z, r]) => {
+    const sheet = box(2.4, 0.05, 1.4, PAL.zincRust, x, 0.35, z);
+    sheet.rotation.set(0.25, r, 0.15);
+    g.debris.add(sheet);
+  });
+  // grieta en el piso viejo
+  [[-2, 0.4, 0.9], [1, -1.2, -0.5], [5, 0.5, 0.3]].forEach(([x, z, r]) => {
+    const c = box(2.6, 0.02, 0.06, M.dark, x, SLAB + 0.005, z);
+    c.rotation.y = r;
+    g.debris.add(c);
+  });
 
   // ---------- Muros ----------
   g.walls.position.y = SLAB;
@@ -541,7 +604,7 @@ export function buildHouse({ signText }) {
 
   // Puerta de garaje enrollable
   const gd = new THREE.Group();
-  for (let i = 0; i < 6; i++) gd.add(box(3.2, 0.42, 0.06, i % 2 ? mat(0x3fb6b0) : mat(0x349d98), 0, 0.22 + i * 0.43, 0));
+  for (let i = 0; i < 6; i++) gd.add(box(3.2, 0.42, 0.06, i % 2 ? mat(0xf1ece0) : mat(0xdcd5c4), 0, 0.22 + i * 0.43, 0));
   gd.position.set(8, SLAB, 4.02);
   g.garageDoor.add(gd);
   g.garageDoor.userData.door = gd;
@@ -586,89 +649,192 @@ export function buildHouse({ signText }) {
   g.blueprint.userData.fadeMats = [bpMat, lineMat];
   g.blueprint.userData.maxOpacity = [0.92, 0.6];
 
-  // ---------- Mobiliario y personas ----------
+  // ---------- Comedor: gente comiendo de distintas edades ----------
   const F = g.furniture;
-  const add = (o) => (F.add(o), o);
-  const at = (o, x, z, ry = 0) => {
-    o.position.set(x, SLAB, z);
-    o.rotation.y = ry;
-    return add(o);
+  const add = (o, s = 1) => {
+    o.userData.s = s;
+    F.add(o);
+    return o;
   };
   let pi = 0;
   const p = (opts = {}) => {
     const i = pi++;
     return person({ cloth: CLOTH[i % CLOTH.length], skin: SKIN[i % SKIN.length], look: LOOK[i % LOOK.length], wrap: WRAP[i % WRAP.length], ...opts });
   };
-
-  // Recepción
-  add(box(2.6, 1.05, 0.6, M.wood, -2, SLAB + 0.52, 1.3));
-  add(box(2.7, 0.06, 0.7, M.gold, -2, SLAB + 1.07, 1.3));
-  add(box(0.5, 0.32, 0.05, M.dark, -2.4, SLAB + 1.26, 1.2));
-  at(p(), -2, 0.65, 0);
-  at(p(), 1.4, 2.8, Math.PI);
-  add(box(2.2, 0.45, 0.55, M.woodDark, 3.8, SLAB + 0.22, 0.6));
-  add(box(2.2, 0.5, 0.1, M.woodDark, 3.8, SLAB + 0.6, 0.35));
-  add(plant(-5.4, 3.4, 1.1));
-  add(plant(5.4, 3.4, 1.1));
-  const recepRug = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), M.rug);
-  recepRug.rotation.x = -Math.PI / 2;
-  recepRug.position.set(1.5, SLAB + 0.03, 3.1);
-  add(recepRug);
-
-  // Sala psicosocial: círculo de sillas
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 40), M.rug);
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(-3, SLAB + 0.03, -2);
-  add(rug);
-  const n = 6;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const x = -3 + Math.cos(a) * 1.35;
-    const z = -2 + Math.sin(a) * 1.35;
-    const ry = -a - Math.PI / 2; // mirando al centro
-    add(chair(x, z, ry, i % 2 ? M.wood : M.goldLight));
-    if (i !== 1 && i !== 4) at(p({ sitting: true }), x, z, ry);
+  // Plato con comida servido en la mesa
+  const plate = (x, y, z) => {
+    const pg = new THREE.Group();
+    pg.add(cyl(0.2, 0.15, 0.04, M.plate, 0, 0, 0, 12));
+    [[0xf4f0e2, -0.05, 0.02], [0xb5532e, 0.07, -0.04], [0x6bbf3a, 0.04, 0.08]].forEach(([c, a, b]) => {
+      const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), mat(c));
+      f.position.set(a, 0.05, b);
+      f.scale.y = 0.6;
+      pg.add(f);
+    });
+    pg.position.set(x, y, z);
+    return pg;
+  };
+  const glassM = mat(0x9fd3e6, { transparent: true, opacity: 0.8 });
+  // Mesa larga con comensales a ambos lados. who: opciones de persona (null = puesto con plato, sin persona)
+  function diningTable(cx, cz, len, who, s = 1, rot = 0) {
+    const t = new THREE.Group();
+    const top = 0.78;
+    t.add(box(len, 0.08, 0.95, M.wood, 0, top, 0));
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => t.add(box(0.07, top, 0.07, M.woodDark, a * (len / 2 - 0.15), top / 2, b * 0.38)));
+    [-1, 1].forEach((side) => {
+      t.add(box(len, 0.08, 0.32, M.woodDark, 0, 0.42, side * 0.78));
+      [-1, 1].forEach((a) => t.add(box(0.06, 0.42, 0.06, M.woodDark, a * (len / 2 - 0.2), 0.21, side * 0.78)));
+    });
+    const per = Math.ceil(who.length / 2);
+    who.forEach((o, i) => {
+      const side = i < per ? -1 : 1;
+      const k = i % per;
+      const x = -len / 2 + (len / per) * (k + 0.5);
+      t.add(plate(x, top + 0.06, side * 0.25));
+      t.add(cyl(0.06, 0.05, 0.14, glassM, x + 0.28, top + 0.11, side * 0.3, 8));
+      if (!o) return;
+      const d = p({ sitting: true, arm: 'eat', ...o });
+      d.position.set(x, 0, side * 0.95);
+      d.rotation.y = side < 0 ? 0 : Math.PI;
+      t.add(d);
+    });
+    t.position.set(cx, SLAB, cz);
+    t.rotation.y = rot;
+    t.scale.setScalar(s);
+    return add(t, s);
   }
-  add(plant(-5.4, -3.4));
-  add(box(1.4, 1.2, 0.35, M.wood, -1, SLAB + 0.6, -3.7));
+  const elder = (o = {}) => ({ look: 'canas', cloth: 0x8c6a9e, ...o });
 
-  // Asesoría legal
-  add(box(2, 0.08, 0.9, M.wood, 3, SLAB + 0.78, -2.8));
-  [[-0.9, -0.38], [0.9, -0.38], [-0.9, 0.38], [0.9, 0.38]].forEach(([a, b]) => add(box(0.06, 0.78, 0.06, M.woodDark, 3 + a, SLAB + 0.39, -2.8 + b)));
-  add(box(0.55, 0.03, 0.4, M.dark, 2.7, SLAB + 0.83, -2.85));
-  add(box(0.55, 0.36, 0.03, M.dark, 2.7, SLAB + 1.0, -3.04));
-  add(chair(3, -3.55, 0));
-  at(p({ sitting: true }), 3, -3.55, 0);
-  add(chair(2.5, -1.8, Math.PI));
-  add(chair(3.5, -1.8, Math.PI));
-  at(p({ sitting: true }), 2.5, -1.8, Math.PI);
-  const shelf = new THREE.Group();
-  shelf.add(box(1.4, 2.1, 0.4, M.woodDark, 0, 1.05, 0));
-  for (let r = 0; r < 4; r++)
-    for (let b = 0; b < 5; b++) shelf.add(box(0.18, 0.36, 0.3, mat(CLOTH[(r + b) % CLOTH.length]), -0.48 + b * 0.24, 0.3 + r * 0.5, 0.05));
-  at(shelf, 5.1, -3.7);
-  add(plant(0.6, -0.6, 0.9));
+  // Personas mayores: salón del frente
+  diningTable(-3.3, 2.1, 4, [elder(), { look: 'turbante', wrap: WRAP[1] }, elder({ cloth: 0x2f6f9f }), elder({ cloth: 0x4d7a52 }), null, elder({ look: 'turbante', wrap: WRAP[4] })]);
+  diningTable(4.4, 2.1, 2.6, [elder({ cloth: 0xc0683f }), {}, elder(), null]);
+  // abuelo con bastón entrando
+  const abuelo = p({ look: 'canas', cloth: 0x6b5a7a });
+  abuelo.add(box(0.05, 1, 0.05, M.woodDark, 0.3, 0.5, 0.15));
+  abuelo.position.set(1.2, SLAB, 3.4);
+  // camina despacio desde la entrada hasta la sala de atrás y vuelve
+  abuelo.userData.path = [[1.2, 3.4], [1.2, 0.6], [3, 0.6], [3, -0.7]];
+  abuelo.userData.speed = 0.45;
+  add(abuelo);
+  add(plant(-5.4, 3.5, 1));
+  add(plant(5.5, 0.5, 0.9));
 
-  // Taller / tienda (garaje)
-  [[-2.4], [0.2]].forEach(([z]) => {
-    add(box(2.8, 0.08, 1.1, M.wood, 8, SLAB + 0.82, z));
-    [[-1.3, -0.45], [1.3, -0.45], [-1.3, 0.45], [1.3, 0.45]].forEach(([a, b]) => add(box(0.07, 0.82, 0.07, M.woodDark, 8 + a, SLAB + 0.41, z + b)));
-    for (let k = 0; k < 4; k++) {
-      const it = k % 2 ? cyl(0.18, 0.14, 0.24, mat(CLOTH[(k + 2) % 6]), 0, 0, 0, 8) : box(0.3, 0.22, 0.3, mat(CLOTH[k % 6]));
-      it.position.set(7 + k * 0.65, SLAB + 0.98, z);
-      add(it);
-    }
+  // Niños y jóvenes: sala de atrás izquierda (mesas en escala infantil)
+  diningTable(-4.3, -2.1, 2.4, [{}, { look: 'trenzas' }, {}, { look: 'trenzas', cloth: 0x7b3fa0 }], 0.68, Math.PI / 2);
+  diningTable(-1.6, -2.1, 2.4, [{ look: 'trenzas' }, {}, { cloth: 0xe2453c }, {}], 0.72, Math.PI / 2);
+
+  // Mujeres cabeza de hogar: sala de atrás derecha, con sus hijos
+  diningTable(3, -2.1, 3.4, [{ look: 'turbante' }, { look: 'trenzas' }, { look: 'turbante', wrap: WRAP[3] }, { look: 'afro' }, { look: 'turbante', wrap: WRAP[5] }, null]);
+  const hijoBox = new THREE.Group();
+  const hijo = p({ sitting: true, arm: 'eat', look: 'afro', cloth: 0xf2b134 });
+  hijo.scale.setScalar(0.62);
+  hijo.position.y = 0.25;
+  hijoBox.add(hijo);
+  hijoBox.add(box(0.5, 0.25, 0.5, M.wood, 0, 0.12, 0)); // silla alta
+  hijoBox.position.set(4.6, SLAB, -1.15);
+  hijoBox.rotation.y = Math.PI;
+  add(hijoBox);
+  add(plant(5.5, -3.5));
+
+  // Cocina y banco de alimentos: el antiguo garaje
+  add(box(0.7, 0.9, 6.6, M.steel, 9.5, SLAB + 0.45, -0.4));
+  [-2.8, -1.6, -0.4].forEach((z) => {
+    add(cyl(0.25, 0.25, 0.4, M.dark, 9.45, SLAB + 1.1, z, 10));
+    add(cyl(0.27, 0.27, 0.04, M.steel, 9.45, SLAB + 1.31, z, 10));
   });
-  at(p(), 8.5, -1.4, Math.PI);
-  at(p(), 7.2, 1.2, 0);
-  const rack = new THREE.Group();
-  rack.add(box(0.45, 2, 3, M.woodDark, 0, 1, 0));
-  for (let r = 0; r < 3; r++)
-    for (let b = 0; b < 4; b++) rack.add(box(0.3, 0.3, 0.45, mat(CLOTH[(r * 2 + b) % 6]), 0.05, 0.45 + r * 0.6, -1.05 + b * 0.7));
-  at(rack, 9.6, -1.5);
-  // vitrina hacia la calle
-  add(box(2.4, 0.9, 0.6, M.gold, 8, SLAB + 0.45, 3.1));
-  for (let k = 0; k < 3; k++) add(box(0.32, 0.28, 0.32, mat(CLOTH[(k + 3) % 6]), 7.3 + k * 0.7, SLAB + 1.04, 3.1));
+  const shelfFood = new THREE.Group();
+  shelfFood.add(box(2.6, 2.1, 0.45, M.woodDark, 0, 1.05, 0));
+  const FOOD = [0xc49a6c, 0xf2c230, 0xe2453c, 0x6bbf3a, 0xf1ece0];
+  for (let r = 0; r < 4; r++)
+    for (let b = 0; b < 6; b++) shelfFood.add(box(0.34, 0.3, 0.34, mat(FOOD[(r + b) % FOOD.length]), -1.05 + b * 0.42, 0.25 + r * 0.5, 0.1));
+  shelfFood.position.set(7.8, SLAB, -3.6);
+  add(shelfFood);
+  // mostrador de servicio con ollas y platos
+  add(box(2.4, 0.95, 0.6, M.wood, 7.6, SLAB + 0.47, 1.6));
+  add(cyl(0.3, 0.3, 0.35, M.steel, 7.1, SLAB + 1.12, 1.6, 12));
+  add(cyl(0.25, 0.25, 0.3, M.steel, 7.9, SLAB + 1.1, 1.6, 12));
+  for (let k = 0; k < 4; k++) add(plate(8.45, SLAB + 0.97 + k * 0.05, 1.6));
+  const cocinera = p({ look: 'turbante', wrap: 0xffffff, cloth: 0xffffff, arm: 'eat' });
+  cocinera.position.set(7.5, SLAB, 0.85);
+  add(cocinera);
+  const cocinero2 = p({ look: 'afro', cloth: 0xffffff });
+  cocinero2.position.set(8.9, SLAB, -1.5);
+  cocinero2.rotation.y = Math.PI / 2;
+  add(cocinero2);
+  // fila para recibir el plato
+  [[7.6, 2.5, { look: 'canas' }], [7.1, 3.25, { look: 'turbante' }]].forEach(([x, z, o]) => {
+    const f = p(o);
+    f.position.set(x, SLAB, z);
+    f.rotation.y = Math.PI;
+    add(f);
+  });
+  const nino = p({ look: 'trenzas', cloth: 0x00a99d });
+  nino.position.set(8.4, SLAB, 3.1);
+  nino.rotation.y = Math.PI;
+  nino.scale.setScalar(0.65);
+  add(nino, 0.65);
+
+  // ---------- Obra: obreros y comunidad durante la reconstrucción ----------
+  const O = g.obra;
+  const worker = (x, z, ry, arm, i) => {
+    const w = person({ cloth: 0xff7a1a, skin: SKIN[i % SKIN.length], look: 'casco', vest: true, arm });
+    w.position.set(x, 0, z);
+    w.rotation.y = ry;
+    O.add(w);
+    return w;
+  };
+  worker(-7.2, 2.5, Math.PI / 2, 'hammer', 0);
+  worker(11, -1.5, -Math.PI / 2, 'hammer', 1);
+  worker(-2.5, -5, 0, 'hammer', 2);
+  worker(6.5, 5.6, Math.PI, 'hammer', 3);
+  const carriers = [worker(-9, 6.2, Math.PI / 2, 'carry', 4), worker(12, 5.4, -Math.PI / 2, 'carry', 1)];
+  carriers[0].userData.walkX = [-9.5, -6.5];
+  carriers[1].userData.walkX = [10.5, 13.5];
+  O.userData.carriers = carriers;
+  // carretilla y materiales
+  const barrow = new THREE.Group();
+  barrow.add(box(1, 0.35, 0.7, M.steel, 0, 0.45, 0));
+  barrow.add(box(0.8, 0.12, 0.55, M.rubble, 0, 0.66, 0));
+  const wheel = cyl(0.2, 0.2, 0.1, M.dark, 0.55, 0.2, 0, 10);
+  wheel.rotation.x = Math.PI / 2;
+  barrow.add(wheel);
+  barrow.add(box(0.9, 0.05, 0.05, M.woodDark, -0.8, 0.55, 0.25));
+  barrow.add(box(0.9, 0.05, 0.05, M.woodDark, -0.8, 0.55, -0.25));
+  barrow.position.set(-8, 0, 3.8);
+  barrow.rotation.y = 0.4;
+  O.add(barrow);
+  for (let i = 0; i < 4; i++) O.add(box(2.6, 0.12, 0.3, M.wood, 12.6, 0.06 + i * 0.12, -4 + (i % 2) * 0.05));
+  for (let i = 0; i < 3; i++) {
+    const sack = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), mat(0xd9d2c0));
+    sack.scale.set(1.3, 0.6, 0.9);
+    sack.position.set(-8.6 + i * 0.6, 0.18, -1.5);
+    O.add(sack);
+  }
+  // andamio junto al muro del frente
+  const scaff = new THREE.Group();
+  [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]].forEach(([a, b]) => scaff.add(box(0.06, 3.2, 0.06, M.steel, a, 1.6, b)));
+  [1.1, 2.2].forEach((y) => scaff.add(box(2.1, 0.08, 0.9, M.wood, 0, y, 0)));
+  scaff.position.set(-3.5, 0, 5.1);
+  O.add(scaff);
+  const up = person({ cloth: 0xff7a1a, skin: SKIN[3], look: 'casco', vest: true, arm: 'hammer' });
+  up.position.set(-3.5, 2.24, 5.1);
+  up.rotation.y = Math.PI;
+  scaff.userData.worker = up;
+  O.add(up);
+  // comunidad mirando la obra
+  [[-11.5, 8.4, 0x00a99d, 'turbante'], [-12.3, 8.8, 0xe2453c, 'canas'], [14.5, 7.6, 0xf2b134, 'afro']].forEach(([x, z, c, look], i) => {
+    const v = person({ cloth: c, skin: SKIN[(i + 2) % SKIN.length], look, wrap: WRAP[i + 2] });
+    v.position.set(x, 0.06, z);
+    v.rotation.y = Math.PI + (x < 0 ? 0.6 : -0.6);
+    O.add(v);
+  });
+  const kid = person({ cloth: 0xd65a8a, skin: SKIN[1], look: 'trenzas' });
+  kid.scale.setScalar(0.65);
+  kid.position.set(-11, 0.06, 8.9);
+  kid.rotation.y = Math.PI + 0.5;
+  O.add(kid);
+  O.visible = false;
+  O.scale.setScalar(0.001);
 
   // ---------- Pila de ladrillos dorados ----------
   g.bricks.add(box(2.6, 0.16, 1.8, M.wood, 0, 0.08, 0));
@@ -709,14 +875,12 @@ export function buildHouse({ signText }) {
     plano: new THREE.Vector3(-4.2, 0.6, 5.2),
     ventana: new THREE.Vector3(-3.5, SLAB + 1.7, 4.3),
     puerta: new THREE.Vector3(1.5, SLAB + 1.3, 4.3),
-    garaje: new THREE.Vector3(8, SLAB + 1.5, 4.3),
   };
 
   const rooms = {
-    recepcion: { x: [-6, 6], z: [0, 4] },
-    psicosocial: { x: [-6, 0], z: [-4, 0] },
-    legal: { x: [0, 6], z: [-4, 0] },
-    taller: { x: [6, 10], z: [-4, 4] },
+    mayores: { x: [-6, 6], z: [0, 4] },
+    ninos: { x: [-6, 0], z: [-4, 0] },
+    mujeres: { x: [0, 6], z: [-4, 0] },
   };
 
   return { root, groups: g, anchors, rooms };

@@ -3,22 +3,23 @@ import { content as T } from './content.js';
 import { createWorld } from './world.js';
 
 const STEPS = T.tour.steps;
-const HOTSPOT_IDS = ['plano', 'ventana', 'puerta', 'garaje'];
+const HOTSPOT_IDS = ['plano', 'ventana', 'puerta'];
 const ICONS = {
   plano: '<svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg>',
   ventana: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>',
   puerta: '<svg viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 011-1h10a1 1 0 011 1v17M3 21h18"/><circle cx="14.5" cy="12" r="1"/></svg>',
-  garaje: '<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v11H3z M7 21v-8h10v8 M7 16h10"/></svg>',
 };
 const arrow = '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const arrowL = '<svg class="ico" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const ext = (o) => (o.external ? ' target="_blank" rel="noopener"' : '');
 
 // ---------- Persistencia (demo local; en HubSpot vendrá de formularios/HubDB) ----------
-const KEY = 'circulo-dorado-notas';
+const KEY = 'notas-que-construyen';
 const getCount = () => Number(localStorage.getItem(KEY)) || T.avance.initialCount;
 const setCount = (n) => localStorage.setItem(KEY, String(n));
 
 // ---------- DOM ----------
+const M = T.map;
 const app = document.getElementById('app');
 app.innerHTML = `
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -26,47 +27,48 @@ app.innerHTML = `
 
   <header class="topbar">
     <a class="campaign-link" href="${T.campaignHref}">${T.campaignLink}</a>
-    <nav class="nav">${T.nav.map((n) => `<a href="${n.href}" data-nav="${n.id}">${n.label}</a>`).join('')}</nav>
+    <nav class="nav">${T.nav.map((n) => `<a href="${n.href}" data-nav="${n.id}"${ext(n)}>${n.label}</a>`).join('')}</nav>
     <a class="btn btn-gold btn-sm cta-brick" href="#nota">${T.ctaBrick}</a>
     <button class="burger" aria-label="${T.menu}"><span></span><span></span></button>
   </header>
   <nav class="mobile-menu">
-    ${T.nav.map((n) => `<a href="${n.href}" data-nav="${n.id}">${n.label}</a>`).join('')}
+    ${T.nav.map((n) => `<a href="${n.href}" data-nav="${n.id}"${ext(n)}>${n.label}</a>`).join('')}
     <a class="btn btn-gold" href="#nota">${T.ctaBrick}</a>
   </nav>
 
   <section class="home">
-    <p class="kicker">${T.home.kicker}</p>
-    <h1>${T.home.title.map((l, i) => `<span class="${i === 2 ? 'gold' : ''}">${l}</span>`).join('')}</h1>
+    <h1>${T.home.title.map((l, i) => `<span class="${i === 1 ? 'gold' : ''}">${l}</span>`).join('')}</h1>
     <p class="lead">${T.home.lead}</p>
-    <p class="question">${T.home.question}</p>
-    <a class="btn btn-gold btn-lg" href="#mapa">${T.home.start} ${arrow}</a>
+    <div class="home-card">
+      <p>${T.home.sub}</p>
+      <a class="btn btn-gold btn-lg" href="#mapa">${T.home.start} ${arrow}</a>
+    </div>
   </section>
 
   <div class="map-ui">
-    <div class="destino">
-      <p class="destino-empty">${T.map.destinationEmpty}</p>
-      <div class="destino-body" hidden>
-        <p class="kicker destino-kicker"></p>
-        <h3 class="destino-title"></h3>
-        <p class="destino-desc"></p>
-        <a class="btn btn-dark btn-sm destino-go" href="#"></a>
-      </div>
+    <div class="cifras">
+      <h3>${M.title}</h3>
+      <div class="stats">${M.stats.map((s) => `<div class="stat"><p>${s.html}</p><small>${s.source}</small></div>`).join('')}</div>
+      <h4>${M.whoTitle}</h4>
+      <p>${M.who}</p>
+      <h4>${M.foundationsTitle}</h4>
+      <ul>${M.foundations.map((f) => `<li>${f}</li>`).join('')}</ul>
+      <a class="btn btn-gold" href="#avance">${M.action} ${arrow}</a>
     </div>
     <div class="map-actions">
-      <button class="link sections-btn">${T.map.sections}</button>
+      <button class="link sections-btn">${M.sections}</button>
       <span>·</span>
-      <a class="link" href="#">${T.map.backHome}</a>
+      <a class="link" href="#">${M.backHome}</a>
     </div>
   </div>
 
   <div class="sheet sections-sheet">
     <div class="sheet-card">
       <button class="x sheet-close" aria-label="${T.close}">×</button>
-      <h3>${T.map.sections}</h3>
+      <h3>${M.sections}</h3>
       ${HOTSPOT_IDS.map((id) => {
         const h = T.hotspots[id];
-        return `<a class="section-row" href="${h.href}"><span class="hs-ico">${ICONS[id]}</span><span><strong>${h.section}</strong><small>${h.label}</small></span>${arrow}</a>`;
+        return `<a class="section-row" href="${h.href}"${ext(h)}><span class="hs-ico">${ICONS[id]}</span><span><strong>${h.section}</strong><small>${h.label}</small></span>${arrow}</a>`;
       }).join('')}
     </div>
   </div>
@@ -77,12 +79,11 @@ app.innerHTML = `
       <div class="tour-head"><span class="kicker tour-kicker"></span><span class="tour-count"></span></div>
       <h2 class="tour-title"></h2>
       <p class="tour-text"></p>
-      <dl class="tour-data"></dl>
       <div class="tour-extra"></div>
       <div class="tour-nav">
         <button class="btn btn-ghost btn-sm tour-prev">${arrowL}<span>${T.tour.prev}</span></button>
         <div class="dots">${STEPS.map((s, i) => `<a href="#avance/${i + 1}" aria-label="${s.kicker}"></a>`).join('')}</div>
-        <button class="btn btn-gold btn-sm tour-next"><span>${T.tour.next}</span>${arrow}</button>
+        <button class="btn btn-gold btn-sm tour-next"><span></span>${arrow}</button>
       </div>
     </article>
   </div>
@@ -105,36 +106,16 @@ const world = createWorld($('#scene'), { signText: T.signText });
 world.setBricks(getCount(), T.avance.goal);
 
 // ---------- Hotspots ----------
-const canHover = matchMedia('(hover: hover)').matches;
-let selected = null;
 HOTSPOT_IDS.forEach((id) => {
   const h = T.hotspots[id];
-  const el = document.createElement('button');
+  const el = document.createElement('a');
   el.className = `hotspot hs-${id}`;
+  el.href = h.href;
+  if (h.external) Object.assign(el, { target: '_blank', rel: 'noopener' });
   el.innerHTML = `<span class="hs-dot">${ICONS[id]}</span><span class="hs-label"><strong>${h.section}</strong><small>${h.label}</small></span>`;
-  el.addEventListener('mouseenter', () => select(id));
-  el.addEventListener('focus', () => select(id));
-  el.addEventListener('click', () => {
-    if (canHover || selected === id) location.hash = h.href;
-    else select(id);
-  });
   $('#hotspots').appendChild(el);
   world.track(el, world.anchors[id]);
 });
-
-function select(id) {
-  selected = id;
-  const h = T.hotspots[id];
-  $$('.hotspot').forEach((el) => el.classList.toggle('is-active', el.classList.contains(`hs-${id}`)));
-  $('.destino-empty').hidden = true;
-  $('.destino-body').hidden = false;
-  $('.destino-kicker').textContent = h.label;
-  $('.destino-title').textContent = h.section;
-  $('.destino-desc').textContent = h.desc;
-  const go = $('.destino-go');
-  go.href = h.href;
-  go.innerHTML = `${h.action} ${arrow}`;
-}
 
 // ---------- Panel lateral ----------
 function openPanel(html) {
@@ -184,36 +165,6 @@ function renderHistoria(i) {
       <a class="btn btn-gold btn-sm" href="#nota">${T.ctaBrick}</a>
     </div>`;
 }
-function renderCirculo() {
-  const C = T.circulo;
-  return `
-    <p class="kicker">${C.kicker}</p>
-    <h2>${C.title}</h2>
-    <div class="ph ph-wide"><span>${C.photo}</span></div>
-    ${C.blocks.map((b) => `<h4>${b.h}</h4><p>${b.p}</p>`).join('')}
-    <a class="btn btn-gold" href="#avance">${C.action} ${arrow}</a>`;
-}
-function renderTienda() {
-  const S = T.tienda;
-  return `
-    <p class="kicker">${S.kicker}</p>
-    <h2>${S.title}</h2>
-    <p>${S.intro}</p>
-    <div class="products">
-      ${S.products
-        .map(
-          (p) => `
-        <div class="product">
-          <div class="ph ph-square"><span>[Foto]</span></div>
-          <strong>${p.name}</strong>
-          <div class="product-row"><span class="price">${p.price}</span><small>${p.stock}</small></div>
-          <small class="muted">${p.origin}</small>
-          <a class="btn btn-dark btn-sm" href="#" onclick="return false">${S.buy}</a>
-        </div>`
-        )
-        .join('')}
-    </div>`;
-}
 
 // ---------- Recorrido ----------
 let stepIndex = 0;
@@ -243,13 +194,14 @@ function renderStep(i) {
   card.classList.add('in');
   $('.tour-kicker').textContent = s.kicker;
   $('.tour-count').textContent = T.tour.stepOf(i + 1, STEPS.length);
-  $('.tour-title').textContent = s.title;
-  $('.tour-text').textContent = s.text;
-  $('.tour-data').innerHTML = s.data.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('.tour-title').textContent = s.title || '';
+  $('.tour-title').hidden = !s.title;
+  $('.tour-text').innerHTML = s.text;
   $('.tour-extra').innerHTML =
-    s.id === 'avance' ? renderAvanceExtra() : s.action ? `<a class="link" href="${s.action.href}">${s.action.label} ${arrow}</a>` : '';
+    s.id === 'avance' ? renderAvanceExtra() : s.action ? `<a class="btn btn-dark btn-sm" href="${s.action.href}">${s.action.label} ${arrow}</a>` : '';
   $('.tour-prev').disabled = i === 0;
   $('.tour-next').hidden = i === STEPS.length - 1;
+  $('.tour-next span').textContent = s.next || T.tour.next;
   $$('.dots a').forEach((d, k) => d.classList.toggle('on', k === i));
   world.tourStep(s.id);
 }
@@ -354,8 +306,6 @@ function route() {
   }
   showMap();
   if (name === 'historias') return openPanel(arg ? renderHistoria(Math.max(0, parseInt(arg, 10) - 1 || 0)) : renderHistorias());
-  if (name === 'circulo') return openPanel(renderCirculo());
-  if (name === 'tienda') return openPanel(renderTienda());
   closePanel();
 }
 window.addEventListener('hashchange', route);

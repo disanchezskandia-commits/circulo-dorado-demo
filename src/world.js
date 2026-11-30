@@ -5,33 +5,34 @@ import { buildHouse, SLAB } from './house.js';
 // Encuadres de cámara: posición + punto al que mira.
 const SHOTS = {
   exterior: { pos: [15, 12, 30], target: [2, 1.4, 1.5] },
-  terreno: { pos: [2, 24, 19], target: [2, 0, 0] },
-  planos: { pos: [2, 24, 5], target: [2, 0, 0] },
-  obra: { pos: [18, 13, 20], target: [2, 1, 0] },
-  recepcion: { pos: [0, 12, 10.5], target: [0, 0.5, 2] },
-  psicosocial: { pos: [-3, 15, 4.5], target: [-3, 0.5, -1.6] },
-  legal: { pos: [3, 15, 4.5], target: [3, 0.5, -1.6] },
-  taller: { pos: [8, 16, 6.5], target: [8, 0.5, 0] },
-  avance: { pos: [-2, 17, 19], target: [0, 0, 1] },
+  reconstruccion: { pos: [17, 13, 21], target: [2, 0.5, 0.5] },
+  piso: { pos: [4, 19, 15], target: [2, 0, 0] },
+  paredes: { pos: [18, 13, 20], target: [2, 1, 0] },
+  techo: { pos: [14, 10, 26], target: [2, 1.8, 1] },
+  ninos: { pos: [-3, 12, 5], target: [-3, 0.5, -1.8] },
+  mujeres: { pos: [3, 12, 5], target: [3, 0.5, -1.8] },
+  mayores: { pos: [0.5, 11, 11], target: [0.5, 0.5, 2] },
+  avance: { pos: [-2, 17, 19], target: [1, 0, 1] },
 };
 
-// Estado de la casa por etapa del recorrido.
+// Estado de la casa por etapa del recorrido (reconstrucción del comedor).
 const HOUSE_STATE = {
-  complete: { lot: 0, slab: 1, blueprint: 0, walls: 1, front: 1, roof: 1, furniture: 1, garage: 0 },
-  terreno: { lot: 1, slab: 0, blueprint: 0, walls: 0, front: 0, roof: 0, furniture: 0, garage: 0 },
-  planos: { lot: 1, slab: 1, blueprint: 1, walls: 0, front: 0, roof: 0, furniture: 0, garage: 0 },
-  obra: { lot: 0, slab: 1, blueprint: 0, walls: 1, front: 1, roof: 0, furniture: 0, garage: 0 },
-  interior: { lot: 0, slab: 1, blueprint: 0, walls: 1, front: 0.12, roof: 0, furniture: 1, garage: 1 },
+  complete: { slab: 1, tiles: 1, debris: 0, obra: 0, walls: 1, front: 1, roof: 1, furniture: 1 },
+  danado: { slab: 1, tiles: 0, debris: 1, obra: 1, walls: 0.42, front: 0.42, roof: 0, furniture: 0 },
+  piso: { slab: 1, tiles: 1, debris: 0, obra: 1, walls: 0, front: 0, roof: 0, furniture: 0 },
+  paredes: { slab: 1, tiles: 1, debris: 0, obra: 1, walls: 1, front: 1, roof: 0, furniture: 0 },
+  techo: { slab: 1, tiles: 1, debris: 0, obra: 1, walls: 1, front: 1, roof: 1, furniture: 0 },
+  interior: { slab: 1, tiles: 1, debris: 0, obra: 0, walls: 1, front: 0.12, roof: 0, furniture: 1 },
 };
 
 const TOUR_STEP_STATE = {
-  terreno: 'terreno',
-  planos: 'planos',
-  obra: 'obra',
-  recepcion: 'interior',
-  psicosocial: 'interior',
-  legal: 'interior',
-  taller: 'interior',
+  reconstruccion: 'danado',
+  piso: 'piso',
+  paredes: 'paredes',
+  techo: 'techo',
+  ninos: 'interior',
+  mujeres: 'interior',
+  mayores: 'interior',
   avance: 'interior',
 };
 
@@ -45,15 +46,15 @@ export function createWorld(canvas, { signText }) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xe6eddc, 42, 95);
+  scene.fog = new THREE.Fog(0xf6c49a, 42, 95); // bruma de atardecer
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   const target = new THREE.Vector3(2, 1.5, 0);
   camera.position.set(20, 12, 24);
 
-  scene.add(new THREE.HemisphereLight(0xfff6e2, 0x5f8f4a, 1.3));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
-  sun.position.set(14, 22, 12);
+  scene.add(new THREE.HemisphereLight(0xffe0c2, 0x5f7f4a, 1.35));
+  const sun = new THREE.DirectionalLight(0xffc690, 2.4); // sol bajo y cálido
+  sun.position.set(-16, 14, 14);
   sun.target.position.set(2, 0, 0);
   sun.castShadow = false;
   sun.shadow.mapSize.set(2048, 2048);
@@ -65,6 +66,16 @@ export function createWorld(canvas, { signText }) {
   const house = buildHouse({ signText });
   scene.add(house.root);
   const G = house.groups;
+  const animated = [];
+  house.root.traverse((o) => o.userData.arm && animated.push(o));
+  const walkersPath = [];
+  house.root.traverse((o) => {
+    if (!o.userData.path) return;
+    const p = o.userData.path;
+    o.userData.segs = p.slice(1).map(([x, z], i) => Math.hypot(x - p[i][0], z - p[i][1]));
+    o.userData.L = o.userData.segs.reduce((a, b) => a + b, 0);
+    walkersPath.push(o);
+  });
 
   // ---- Estado de cámara ----
   const view = { orbit: true, orbitAngle: 0.6, shiftX: 0.2, shiftY: 0, parallaxX: 0, parallaxY: 0 };
@@ -129,8 +140,11 @@ export function createWorld(canvas, { signText }) {
     gsap.killTweensOf(kids.map((k) => k.scale));
     if (on) {
       G.furniture.visible = true;
-      kids.forEach((k) => k.scale.setScalar(0.001));
-      gsap.to(kids.map((k) => k.scale), { x: 1, y: 1, z: 1, duration: 0.5, ease: 'back.out(2)', stagger: 0.012, delay: d * 0.4 });
+      kids.forEach((k, i) => {
+        const s = k.userData.s || 1;
+        k.scale.setScalar(0.001);
+        gsap.to(k.scale, { x: s, y: s, z: s, duration: 0.5, ease: 'back.out(2)', delay: d * 0.4 + i * 0.03 });
+      });
     } else {
       gsap.to(kids.map((k) => k.scale), { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, stagger: 0.004, onComplete: () => { if (!furnitureOn) G.furniture.visible = false; } });
     }
@@ -150,16 +164,63 @@ export function createWorld(canvas, { signText }) {
     }
   }
 
+  // Baldosas: aparecen una a una desde la puerta hacia el fondo
+  let tilesOn = true;
+  function setTiles(on) {
+    if (on === tilesOn) return;
+    tilesOn = on;
+    const kids = G.tiles.children;
+    gsap.killTweensOf(kids.map((k) => k.scale));
+    if (on) {
+      G.tiles.visible = true;
+      const order = [...kids].sort((a, b) => b.position.z - a.position.z + (a.position.x - b.position.x) * 0.15);
+      order.forEach((k, i) => {
+        k.scale.setScalar(0.001);
+        gsap.to(k.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'back.out(2.5)', delay: 0.6 + i * 0.018 });
+      });
+    } else {
+      gsap.to(kids.map((k) => k.scale), { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, onComplete: () => { if (!tilesOn) G.tiles.visible = false; } });
+    }
+  }
+  // Muros: se levantan uno tras otro
+  function setWalls(v, d) {
+    const kids = G.walls.children;
+    const rising = v > kids[0].scale.y + 0.01;
+    G.walls.visible = true;
+    kids.forEach((k, i) => {
+      gsap.killTweensOf(k.scale);
+      gsap.to(k.scale, {
+        y: Math.max(v, 0.001),
+        duration: rising ? d * 1.4 : d * 0.6,
+        delay: rising ? 0.3 + i * 0.3 : 0,
+        ease: rising ? 'power2.out' : 'power2.in',
+        onComplete: () => { if (v <= 0.01 && i === kids.length - 1) G.walls.visible = false; },
+      });
+    });
+    return rising ? 0.3 + kids.length * 0.3 : 0;
+  }
+  const pop = (group, on, d) => {
+    gsap.killTweensOf(group.scale);
+    if (on) group.visible = true;
+    gsap.to(group.scale, {
+      x: on ? 1 : 0.001, y: on ? 1 : 0.001, z: on ? 1 : 0.001,
+      duration: d, ease: on ? 'back.out(1.6)' : 'power2.in',
+      onComplete: () => { if (!on) group.visible = false; },
+    });
+  };
+
   function setHouse(stateName, d = 1.1) {
     const s = HOUSE_STATE[stateName];
-    fade(G.lot, s.lot, d);
     scaleY(G.slab, s.slab, d * 0.7);
-    fade(G.blueprint, s.blueprint, d);
-    scaleY(G.walls, s.walls, d, s.walls > G.walls.scale.y ? 0.2 : 0);
-    scaleY(G.frontWalls, s.front, d, s.front > G.frontWalls.scale.y ? 0.25 : 0);
+    setTiles(!!s.tiles);
+    pop(G.debris, !!s.debris, d * 0.6);
+    pop(G.obra, !!s.obra, d * 0.7);
+    const wallsDone = setWalls(s.walls, d);
+    const frontRising = s.front > G.frontWalls.scale.y;
+    scaleY(G.frontWalls, s.front, frontRising ? d * 1.4 : d, frontRising ? wallsDone : 0);
     setRoof(!!s.roof, d);
     setFurniture(!!s.furniture, d);
-    scaleY(G.garageDoor, s.front === 1 ? 1 : 0, d * 0.8, s.front === 1 ? 0.25 : 0);
+    scaleY(G.garageDoor, s.front === 1 ? 1 : 0, d * 0.8, s.front === 1 ? wallsDone + 0.3 : 0);
   }
 
   function highlightRoom(id) {
@@ -203,7 +264,7 @@ export function createWorld(canvas, { signText }) {
   }
   function exterior() {
     setHouse('complete');
-    setShift(0, 0);
+    setShift(isPortrait() ? 0 : -0.14, isPortrait() ? 0.2 : 0);
     moveTo('exterior');
   }
   function tourStep(id) {
@@ -259,9 +320,44 @@ export function createWorld(canvas, { signText }) {
       boat.position.y = 0.05 + Math.sin(t * 1.4) * 0.03;
       boat.rotation.z = Math.sin(t * 1.1) * 0.03;
     }
-    G.furniture.children.forEach((o) => {
-      if (o.userData.isPerson) o.children.forEach((c, i) => i >= 2 && (c.position.y += Math.sin(t * 2 + o.userData.bob) * 0.0008));
-    });
+    // brazos: comer (cuchara del plato a la boca) y martillar
+    for (const p of animated) {
+      const a = p.userData.arm;
+      const ph = t * (p.userData.armMode === 'hammer' ? 5 : 2.2) + p.userData.bob;
+      if (p.userData.armMode === 'eat') a.rotation.x = -1.2 - Math.pow(0.5 + 0.5 * Math.sin(ph), 2) * 1.4;
+      else if (p.userData.armMode === 'hammer') a.rotation.x = -0.9 - Math.max(0, Math.sin(ph)) * 1.3;
+    }
+    // personas que caminan por una ruta (ida, pausa, vuelta, pausa)
+    for (const w of walkersPath) {
+      const { path, speed, segs, L } = w.userData;
+      const pause = 1.2;
+      const cycle = 2 * L + 2 * pause;
+      let u = (t * speed) % cycle;
+      let d, dir;
+      if (u < pause) (d = 0), (dir = 0);
+      else if ((u -= pause) < L) (d = u), (dir = 1);
+      else if ((u -= L) < pause) (d = L), (dir = 0);
+      else (d = L - (u - pause)), (dir = -1);
+      let i = 0;
+      while (i < segs.length - 1 && d > segs[i]) d -= segs[i++];
+      const [ax, az] = path[i];
+      const [bx, bz] = path[i + 1];
+      const k = Math.min(1, d / segs[i]);
+      w.position.x = ax + (bx - ax) * k;
+      w.position.z = az + (bz - az) * k;
+      w.position.y = 0.3 + (dir ? Math.abs(Math.sin(t * 4)) * 0.025 : 0);
+      if (dir) w.rotation.y = Math.atan2((bx - ax) * dir, (bz - az) * dir);
+    }
+    // obreros cargando ladrillos de un lado a otro
+    if (G.obra.visible) {
+      (G.obra.userData.carriers || []).forEach((c) => {
+        const [x0, x1] = c.userData.walkX;
+        const k = 0.5 - 0.5 * Math.cos(t * 0.5 + c.userData.bob);
+        c.position.x = x0 + (x1 - x0) * k;
+        c.rotation.y = Math.sin(t * 0.5 + c.userData.bob) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        c.position.y = Math.abs(Math.sin(t * 6 + c.userData.bob)) * 0.04;
+      });
+    }
 
     renderer.render(scene, camera);
 

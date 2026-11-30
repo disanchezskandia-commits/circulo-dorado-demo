@@ -1,72 +1,64 @@
 // Todo el texto visible del micrositio vive aquí (luego se mapea a campos de módulos de HubSpot).
-// Fuentes únicas: contexto/Wireframes_Quibdo_Editables.pptx (textos) y el audio del cliente (contenido del recorrido).
+// Fuente única v2: contexto/v2/CAMPAÑA DE NAVIDAD 2026.pptx (textos + comentarios del cliente).
 // Lo que va entre [corchetes] es contenido pendiente del cliente.
 
 export const content = {
-  campaignLink: 'Ver la campaña', // PPT slide 2
+  campaignLink: 'Ver la campaña',
   campaignHref: '#', // [URL de la campaña]
-  signText: 'CENTRO CÍRCULO',
+  signText: 'COMEDOR SACIAR',
+  fundacionesHref: 'https://abaco.org.co/', // PPT v2 slide 12 (comentario)
 
   nav: [
     { id: 'inicio', label: 'Inicio', href: '#mapa' },
     { id: 'historias', label: 'Historias', href: '#historias' },
     { id: 'avance', label: 'Avance', href: '#avance' },
-    { id: 'circulo', label: 'Círculo', href: '#circulo' },
-    { id: 'tienda', label: 'Tienda', href: '#tienda' },
+    { id: 'fundaciones', label: 'Fundaciones', href: 'https://abaco.org.co/', external: true },
   ],
-  ctaBrick: 'Deja tu ladrillo',
+  ctaBrick: 'Cada Nota es un ladrillo', // PPT v2 slide 12
   menu: 'Menú',
   close: 'Cerrar',
 
-  // PPT slide 1
+  // PPT v2 slide 2
   home: {
-    kicker: 'Mujeres',
-    title: ['Permanecer', 'ayuda a cerrar', 'el círculo'],
-    lead: 'El círculo dorado de ayudas de Skandia busca levantar El Centro de Apoyo Círculo, para mujeres y jóvenes en Quibdó.',
-    question: '¿Eres parte del círculo?',
-    start: 'Empezar recorrido',
+    title: ['Bienvenido a', 'Notas que construyen'],
+    lead: 'En donde tus buenos deseos serán más que palabras para convertirse en el comedor y el banco de alimentos de Quibdó, en el Chocó',
+    sub: 'Sigue el desarrollo de la reconstrucción del comedor <strong>SACIAR</strong> y la construcción del primer Banco de Alimentos del Chocó',
+    start: 'Llévame al recorrido',
   },
 
-  // PPT slide 2
+  // PPT v2 slide 3
   map: {
     sections: 'Ver secciones',
     backHome: 'Volver a la portada',
-    destinationEmpty: 'Selecciona un punto para leer una descripción y abrir su sección.',
+    title: 'Cifras a las que nos… ¿acostumbramos?',
+    stats: [
+      {
+        html: '<b>822</b> casos de desnutrición en menores de <b>5 años</b> registrados en el <b>Chocó</b> en <b>2026</b>.',
+        source: '(Instituto Nacional de Salud, INS)',
+      },
+      {
+        html: 'El <b>56,8 %</b> de los hogares del Chocó vivió <b>inseguridad alimentaria</b> moderada o grave en 2025.',
+        source: '(Departamento Administrativo Nacional de Estadística, DANE)',
+      },
+    ],
+    whoTitle: '¿A quiénes acompañaría el comedor y el banco de alimentos?',
+    who: 'Niños, jóvenes, mujeres y ancianos en situación vulnerable en Quibdó.',
+    foundationsTitle: 'Fundaciones a las que apoyaremos:',
+    foundations: [
+      'ABACO (Asociación de Bancos de Alimentos de Colombia)',
+      'Fundación SACIAR, gestores del comedor comunal del Chocó.',
+    ],
+    action: 'Ver avances',
   },
 
-  // Etiquetas: PPT slide 2. Descripciones: audio del cliente.
+  // Etiquetas de los puntos sobre la casa
   hotspots: {
-    plano: {
-      label: 'Plano',
-      section: 'Avance',
-      desc: 'Todo el desarrollo del proyecto: cómo se va a comprar el terreno, la licitación de los planos y los servicios que va a prestar el centro comunitario.',
-      action: 'Iniciar recorrido',
-      href: '#avance',
-    },
-    ventana: {
-      label: 'Ventana',
-      section: 'Historias',
-      desc: 'Cinco historias de mujeres de la Fundación: cómo llegan a la fundación, cuál es su trasfondo y qué esperan una vez el centro esté abierto.',
-      action: 'Ver historias',
-      href: '#historias',
-    },
-    puerta: {
-      label: 'Puerta',
-      section: 'Conoce El Círculo',
-      desc: 'Conoce la Fundación Círculo.',
-      action: 'Conoce El Círculo',
-      href: '#circulo',
-    },
-    garaje: {
-      label: 'Puesto',
-      section: 'Tienda',
-      desc: 'Los emprendimientos que estas mujeres trabajan desde la fundación. Lo que compras ayuda a financiar el proyecto.',
-      action: 'Ir a la tienda',
-      href: '#tienda',
-    },
+    plano: { label: 'Plano', section: 'Avance', href: '#avance' },
+    ventana: { label: 'Ventana', section: 'Historias', href: '#historias' },
+    puerta: { label: 'Puerta', section: 'Fundaciones', href: 'https://abaco.org.co/', external: true },
   },
 
-  // Recorrido del plano: audio del cliente + PPT slide 5
+  // Recorrido: PPT v2 slides 4 a 12
   tour: {
     exit: 'Salir del recorrido',
     prev: 'Anterior',
@@ -74,59 +66,55 @@ export const content = {
     stepOf: (a, b) => `${a} / ${b}`,
     steps: [
       {
-        id: 'terreno',
-        kicker: 'Etapa 1',
-        title: 'La compra del terreno',
-        text: 'Cómo se va a comprar el terreno donde se levantará el centro comunitario.',
-        data: [['Valor', '[$ —]'], ['Estado', '[Pendiente]']],
+        id: 'reconstruccion',
+        kicker: 'Reconstrucción',
+        title: 'Lo primero es la reconstrucción',
+        text: 'Del comedor que atiende a más de <strong>200 personas</strong>, y el cual tuvo fallas estructurales en varias áreas como la cocina, el piso, techos y paredes.',
+        next: 'Primero el piso',
       },
       {
-        id: 'planos',
-        kicker: 'Etapa 2',
-        title: 'La licitación de los planos',
-        text: 'Cómo va a ser la licitación de los planos del centro.',
-        data: [['Valor', '[$ —]'], ['Estado', '[Pendiente]']],
+        id: 'piso',
+        kicker: 'El piso',
+        text: 'Con cada <strong>Nota que construye</strong> que nos dejes, pondremos de nuevo el suelo bajo nuestros pies y reforzaremos cada viga que sostiene este lugar. Porque cada aporte nos ayuda a reconstruirlo y a seguir adelante.',
+        next: 'Luego las paredes',
       },
       {
-        id: 'obra',
-        kicker: 'Etapa 3',
-        title: 'Hitos de construcción con evidencia',
-        text: '[Hitos de construcción con evidencia]',
-        data: [['Valor', '[$ —]'], ['Estado', '[Pendiente]']],
+        id: 'paredes',
+        kicker: 'Las paredes',
+        text: 'Cada conexión eléctrica y de acueducto que vuelve a su lugar nos acerca a reconstruir lo que tanto significa. Y cada pared que levantamos nos da un nuevo espacio para seguir haciendo lo que nos mueve: trabajar para que a nadie le falte un plato de comida.',
+        next: 'Luego el techo',
       },
       {
-        id: 'psicosocial',
-        kicker: 'Sala',
-        title: 'Sala de ayuda psicosocial',
-        text: 'Para mujeres que lleguen a este espacio y puedan contar sus experiencias y tener un círculo, una red de apoyo.',
-        data: [['Valor', '[$ —]']],
+        id: 'techo',
+        kicker: 'El techo',
+        text: 'Y, por último, el techo. Cada <strong>Nota que Construye</strong> nos ayudará a poner las tejas que protegerán del sol y la lluvia a las personas que encuentran aquí un plato de comida y una oportunidad para construir un futuro mejor.',
+        action: { label: 'Escribe una Nota que construye', href: '#nota' },
       },
       {
-        id: 'legal',
-        kicker: 'Sala',
-        title: 'Asesorías legales',
-        text: 'Para las personas que están enfrentando procesos de reparación, procesos de reivindicación o cualquier tipo de asunto legal, desde las ayudas de la Fundación Círculo.',
-        data: [['Valor', '[$ —]']],
+        id: 'ninos',
+        kicker: 'Niños y jóvenes',
+        text: '<strong>Atenderemos a niños y jóvenes de distintas edades.</strong> ¿Sabías que un estudio en dos colegios del Chocó encontró que los niños con malnutrición tenían <strong>1,98 veces</strong> más probabilidades de presentar dificultades en habilidades verbales y cognitivas?',
       },
       {
-        id: 'taller',
-        kicker: 'Taller',
-        title: 'Taller de emprendimientos',
-        text: 'Los emprendimientos que estas mujeres trabajan desde la fundación, con una plataforma para que ayuden a financiar el proyecto.',
-        data: [['Valor', '[$ —]']],
-        action: { label: 'Ir a la tienda', href: '#tienda' },
+        id: 'mujeres',
+        kicker: 'Mujeres',
+        text: '<strong>Atenderemos a mujeres cabeza de hogar y en situación de vulnerabilidad.</strong> ¿Sabías que el <strong>56,8 %</strong> de los hogares del Chocó enfrenta inseguridad alimentaria moderada o grave? Una realidad que queremos ayudar a cambiar, empezando por garantizar el acceso a una alimentación digna.',
+      },
+      {
+        id: 'mayores',
+        kicker: 'Personas mayores',
+        text: '<strong>Acompañaremos a personas mayores</strong> que enfrentan problemas de salud o tienen menos oportunidades laborales, brindándoles alimentación y apoyo. ¿Sabías que el <strong>43,1 %</strong> de los adultos mayores en Colombia está en riesgo de malnutrición? Queremos que la edad no sea una barrera para vivir con dignidad y bienestar.',
       },
       {
         id: 'avance',
         kicker: 'Avance',
         title: 'Así va el proyecto',
-        text: 'A dónde se está yendo cada centavo que aportas.',
-        data: [],
+        text: 'A dónde está yendo cada peso donado gracias a tus mensajes.',
       },
     ],
   },
 
-  // PPT slide 5
+  // PPT v2 slide 12
   avance: {
     goal: 1000,
     initialCount: 347, // valor de demo
@@ -135,22 +123,21 @@ export const content = {
     budgetTitle: '¿En qué se gasta la plata?',
     budgetNote: '[Distribución pendiente de cifras reales]',
     budget: [
-      { label: 'Terreno', pct: 25 },
-      { label: 'Planos', pct: 15 },
-      { label: 'Construcción', pct: 35 },
-      { label: 'Salas', pct: 15 },
-      { label: 'Taller', pct: 10 },
+      { label: 'Suelo', pct: 25 },
+      { label: 'Paredes y tuberías', pct: 35 },
+      { label: 'Techo', pct: 25 },
+      { label: 'Reapertura', pct: 15 },
     ],
     milestonesTitle: 'Hitos de construcción con evidencia',
     milestones: [
-      { title: 'Compra del terreno', status: '[Pendiente]' },
-      { title: 'Licitación de los planos', status: '[Pendiente]' },
-      { title: '[Hito de construcción]', status: '[Pendiente]' },
-      { title: '[Hito de construcción]', status: '[Pendiente]' },
+      { title: 'Arreglo del suelo', status: '[Pendiente]' },
+      { title: 'Arreglo de las paredes y tuberías', status: '[Pendiente]' },
+      { title: 'Arreglo del techo', status: '[Pendiente]' },
+      { title: 'Reapertura', status: '[Pendiente]' },
     ],
   },
 
-  // PPT slides 3 y 4 + audio
+  // Sigue en el menú (PPT v2 slide 12); contenido pendiente
   historias: {
     kicker: 'Ventana',
     title: 'Cinco historias de Quibdó',
@@ -163,50 +150,18 @@ export const content = {
       title: `[Título del relato ${n}]`,
       name: '[Nombre autorizado]',
       lead: '[Entradilla]',
-      sections: [
-        { h: 'Cómo llegó a la fundación', p: '[Escena de apertura]' },
-        { h: 'Su trasfondo en la fundación', p: '[Testimonio]' },
-        { h: 'Qué espera una vez el centro esté abierto', p: '[Cierre]' },
-      ],
+      sections: [{ h: '[Subtítulo]', p: '[Testimonio]' }],
     })),
   },
 
-  // PPT slide 6 + audio
-  circulo: {
-    kicker: 'Puerta',
-    title: 'Centro Comunitario Círculo',
-    photo: '[Foto o render del centro]',
-    blocks: [
-      { h: 'Qué se busca construir en Quibdó', p: '[Qué se busca construir en Quibdó]' },
-      { h: 'A quién acompaña', p: 'Mujeres y jóvenes en Quibdó. Servicios previstos: ayuda psicosocial, asesorías legales y taller de emprendimientos.' },
-      { h: 'Fundación, aliados y contacto', p: '[Fundación, aliados y contacto oficial]' },
-    ],
-    action: 'Ver el avance del centro',
-  },
-
-  // PPT slide 7
-  tienda: {
-    kicker: 'Puesto',
-    title: 'Productos de la comunidad',
-    intro: '[Presentación de la comunidad]',
-    buy: 'Comprar',
-    products: [1, 2, 3, 4].map((n) => ({
-      name: `[Producto ${n}]`,
-      price: '[$ —]',
-      stock: '[Disponibilidad]',
-      origin: '[Ficha · origen y condiciones de entrega]',
-    })),
-  },
-
-  // PPT slide 8
   nota: {
     kicker: 'Participación',
-    title: 'Deja tu ladrillo',
+    title: 'Escribe una Nota que construye',
     question: '¿Qué recuerdo de Navidad te hace sentir en casa?',
     placeholder: '[Campo de texto]',
-    help: 'Nota anónima. Una nota equivale a un ladrillo simbólico.',
+    help: 'Nota anónima. Cada Nota es un ladrillo.',
     submit: 'Enviar nota',
-    doneTitle: 'Tu nota ya es parte de esta casa',
+    doneTitle: 'Tu nota ya es un ladrillo',
     doneText: (n) => `${n.toLocaleString('es-CO')} de 1.000`,
     doneAction: 'Ver el avance',
   },
